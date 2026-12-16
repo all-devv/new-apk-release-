@@ -52,11 +52,11 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cat >> ~/.gradle/gradle.properties <<'EOT'
-          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8
+          org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8
           org.gradle.parallel=false
           org.gradle.workers.max=2
           org.gradle.daemon=false
-          kotlin.daemon.jvmargs=-Xmx1536m
+          kotlin.compiler.execution.strategy=in-process
           android.enableR8.fullMode=false
           EOT
 
