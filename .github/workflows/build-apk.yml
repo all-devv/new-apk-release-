@@ -20,9 +20,16 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Ekstrak MisicPlay.zip
+        run: |
+          if [ -f MisicPlay.zip ]; then
+            mkdir -p src_project
+            unzip -q -o MisicPlay.zip -d src_project
+          fi
+
       - name: Cari folder project (gradlew)
         run: |
-          G=$(find . -maxdepth 3 -name gradlew -not -path "*/node_modules/*" | head -n 1)
+          G=$(find . -maxdepth 4 -name gradlew -not -path "*/node_modules/*" | head -n 1)
           if [ -z "$G" ]; then
             echo "gradlew tidak ketemu. Isi repo:"
             ls -la
