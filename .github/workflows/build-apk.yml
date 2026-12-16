@@ -15,11 +15,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+
+      - name: Cari folder project (gradlew)
+        run: |
+          G=$(find . -maxdepth 3 -name gradlew -not -path "*/node_modules/*" | head -n 1)
+          if [ -z "$G" ]; then
+            echo "gradlew tidak ketemu. Isi repo:"
+            ls -la
+            exit 1
+          fi
+          DIR=$(dirname "$G")
+          echo "Folder project: $DIR"
+          echo "GRADLE_DIR=$DIR" >> "$GITHUB_ENV"
 
       - name: Tambah swap (cegah OOM / exit code 143)
         run: |
@@ -33,34 +44,32 @@ jobs:
       - name: Hemat memori Gradle
         run: |
           mkdir -p ~/.gradle
-          cat >> ~/.gradle/gradle.properties <<'EOF'
+          cat >> ~/.gradle/gradle.properties <<'EOT'
           org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8
           org.gradle.parallel=false
           org.gradle.workers.max=2
           org.gradle.daemon=false
           kotlin.daemon.jvmargs=-Xmx1536m
           android.enableR8.fullMode=false
-          EOF
-
-      - name: Beri izin gradlew
-        run: chmod +x ./gradlew
+          EOT
 
       - name: Build APK
-        run: >
-          ./gradlew assembleFossMobileUniversalRelease
-          -x lintVitalAnalyzeFossMobileUniversalRelease
-          -x lintVitalReportFossMobileUniversalRelease
-          -x lintVitalFossMobileUniversalRelease
-          --no-daemon --stacktrace
+        run: |
+          cd "$GRADLE_DIR"
+          chmod +x ./gradlew
+          ./gradlew assembleFossMobileUniversalRelease \
+            -x lintVitalAnalyzeFossMobileUniversalRelease \
+            -x lintVitalReportFossMobileUniversalRelease \
+            -x lintVitalFossMobileUniversalRelease \
+            --no-daemon --stacktrace
 
       - name: Beri nama APK MisicPlay
         run: |
-          mkdir -p out
-          find app/build/outputs/apk -name "*.apk" -exec cp {} out/ \;
-          for f in out/*.apk; do
-            mv "$f" "out/MisicPlay-$(basename "$f")"
-          done
-          ls -la out
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          find "$GRADLE_DIR/app/build/outputs/apk" -name "*.apk" -exec cp {} "$GITHUB_WORKSPACE/out/" \;
+          cd "$GITHUB_WORKSPACE/out"
+          for f in *.apk; do mv "$f" "MisicPlay-$f"; done
+          ls -la
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
